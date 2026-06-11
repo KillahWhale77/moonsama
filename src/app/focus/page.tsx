@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { Focus, Play, Pause, RotateCcw, Coffee, Brain } from "lucide-react"
+import { Focus, Play, Pause, RotateCcw, Coffee, Brain, Volume2, VolumeX } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type TimerMode = "work" | "break"
@@ -14,6 +14,7 @@ export default function FocusPage() {
   const [secondsLeft, setSecondsLeft] = useState(WORK_MINUTES * 60)
   const [isRunning, setIsRunning] = useState(false)
   const [sessions, setSessions] = useState(0)
+  const [soundEnabled, setSoundEnabled] = useState(false)
 
   const toggleTimer = useCallback(() => {
     setIsRunning((prev) => !prev)
@@ -33,22 +34,49 @@ export default function FocusPage() {
     []
   )
 
+  // Play subtle beep
+  const playBeep = useCallback(() => {
+    if (!soundEnabled) return
+    try {
+      const ctx = new AudioContext()
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.frequency.value = 880
+      gain.gain.value = 0.1
+      osc.start()
+      osc.stop(ctx.currentTime + 0.2)
+    } catch {
+      // Audio not supported
+    }
+  }, [soundEnabled])
+
   useEffect(() => {
     if (!isRunning) return
     const interval = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
-          setIsRunning(false)
+          clearInterval(interval)
+          // Timer finished — auto-switch
           if (mode === "work") {
             setSessions((s) => s + 1)
+            playBeep()
+            setMode("break")
+            setSecondsLeft(BREAK_MINUTES * 60)
+          } else {
+            playBeep()
+            setMode("work")
+            setSecondsLeft(WORK_MINUTES * 60)
           }
+          setIsRunning(false)
           return 0
         }
         return prev - 1
       })
     }, 1000)
     return () => clearInterval(interval)
-  }, [isRunning, mode])
+  }, [isRunning, mode, playBeep])
 
   const minutes = Math.floor(secondsLeft / 60)
   const seconds = secondsLeft % 60
@@ -152,6 +180,23 @@ export default function FocusPage() {
             className="w-12 h-12 rounded-full flex items-center justify-center bg-surface border border-border hover:bg-surface-alt text-text-muted transition-colors"
           >
             <RotateCcw className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={() => setSoundEnabled((s) => !s)}
+            className={cn(
+              "w-12 h-12 rounded-full flex items-center justify-center border transition-colors",
+              soundEnabled
+                ? "bg-accent text-white border-accent hover:bg-accent-hover"
+                : "bg-surface border-border hover:bg-surface-alt text-text-muted"
+            )}
+            title={soundEnabled ? "Sound on" : "Sound off"}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-5 h-5" />
+            ) : (
+              <VolumeX className="w-5 h-5" />
+            )}
           </button>
         </div>
       </div>

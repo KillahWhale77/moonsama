@@ -1,6 +1,6 @@
 "use client"
 
-import { Task, Priority, Status } from "@/hooks/use-tasks"
+import { Task, Priority } from "@/hooks/use-tasks"
 import { cn } from "@/lib/utils"
 import { CheckCircle2, Circle, Clock, Tag, Trash2 } from "lucide-react"
 
@@ -77,6 +77,11 @@ export function TaskCard({ task, onToggle, onDelete }: TaskCardProps) {
               {task.estimatedMinutes}m
             </span>
           )}
+          {task.dueDate && (
+            <span className="text-[11px] text-text-muted">
+              📅 {new Date(task.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            </span>
+          )}
           {task.tags.map((tag) => (
             <span
               key={tag}
@@ -89,9 +94,11 @@ export function TaskCard({ task, onToggle, onDelete }: TaskCardProps) {
         </div>
       </div>
 
+      {/* Delete: always visible on touch/mobile, hover-only on desktop */}
       <button
         onClick={() => onDelete(task.id)}
-        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-50 text-text-muted hover:text-danger transition-all"
+        className="p-1.5 rounded-lg hover:bg-red-50 text-text-muted hover:text-danger transition-all md:opacity-0 md:group-hover:opacity-100"
+        aria-label="Delete task"
       >
         <Trash2 className="w-4 h-4" />
       </button>

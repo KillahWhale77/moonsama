@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useTasks } from "@/hooks/use-tasks"
 import { Moon, CheckCircle2, Star, ArrowRight, RotateCcw } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -26,11 +26,70 @@ const ritualSteps = [
   },
 ]
 
+const STORAGE_KEY = "moonsama-shutdown"
+
+interface ShutdownData {
+  completedSteps: string[]
+  notes: string
+  tomorrowPriorities: string[]
+  date: string
+}
+
+function getTodayStr() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function loadData(): ShutdownData {
+  if (typeof window === "undefined") {
+    return { completedSteps: [], notes: "", tomorrowPriorities: ["", "", ""], date: getTodayStr() }
+  }
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as ShutdownData
+      // Reset if it's a new day
+      if (parsed.date !== getTodayStr()) {
+        return { completedSteps: [], notes: "", tomorrowPriorities: ["", "", ""], date: getTodayStr() }
+      }
+      return parsed
+    } catch {
+      // ignore
+    }
+  }
+  return { completedSteps: [], notes: "", tomorrowPriorities: ["", "", ""], date: getTodayStr() }
+}
+
+function saveData(data: ShutdownData) {
+  if (typeof window === "undefined") return
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+}
+
 export default function ShutdownPage() {
   const { doneToday, todayTasks } = useTasks()
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set())
   const [notes, setNotes] = useState("")
   const [tomorrowPriorities, setTomorrowPriorities] = useState(["", "", ""])
+  const [loaded, setLoaded] = useState(false)
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    const data = loadData()
+    setCompletedSteps(new Set(data.completedSteps))
+    setNotes(data.notes)
+    setTomorrowPriorities(data.tomorrowPriorities)
+    setLoaded(true)
+  }, [])
+
+  // Persist to localStorage whenever state changes
+  useEffect(() => {
+    if (!loaded) return
+    saveData({
+      completedSteps: Array.from(completedSteps),
+      notes,
+      tomorrowPriorities,
+      date: getTodayStr(),
+    })
+  }, [completedSteps, notes, tomorrowPriorities, loaded])
 
   const toggleStep = (id: string) => {
     setCompletedSteps((prev) => {
@@ -42,6 +101,8 @@ export default function ShutdownPage() {
   }
 
   const allDone = completedSteps.size === ritualSteps.length
+
+  if (!loaded) return null
 
   return (
     <div className="p-8 max-w-3xl mx-auto space-y-8">

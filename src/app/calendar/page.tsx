@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useTasks } from "@/hooks/use-tasks"
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, Inbox } from "lucide-react"
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns"
 
 export default function CalendarPage() {
@@ -95,6 +95,15 @@ export default function CalendarPage() {
           })}
         </div>
       </div>
+
+      {/* Empty state when no tasks have due dates */}
+      {tasks.filter((t) => t.dueDate).length === 0 && (
+        <div className="text-center py-12 text-text-muted">
+          <Inbox className="w-10 h-10 mx-auto mb-3 opacity-40" />
+          <p className="font-medium">No scheduled tasks yet</p>
+          <p className="text-sm mt-1">Add a due date when creating a task to see it here.</p>
+        </div>
+      )}
     </div>
   )
 }
